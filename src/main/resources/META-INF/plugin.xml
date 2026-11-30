@@ -17,7 +17,23 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <textmate.bundleProvider implementation="sjorsverhoef.bigbicep.textmate.BicepTextMateBundleProvider"/>
-        <fileIconProvider implementation="sjorsverhoef.bigbicep.BicepFileIconProvider"/>
+
+        <!--
+            Real file types (not PlainTextLike) so the plugin advertiser stops suggesting other Bicep plugins.
+            Syntax colouring is delegated to the TextMate plugin's own highlighter, which picks the grammar by file name.
+        -->
+        <fileType name="Bicep" language="BigBicep" extensions="bicep" fieldName="INSTANCE"
+                  implementationClass="sjorsverhoef.bigbicep.lang.BicepFileType"/>
+        <fileType name="Bicep Parameters" extensions="bicepparam" fieldName="INSTANCE"
+                  implementationClass="sjorsverhoef.bigbicep.lang.BicepParamFileType"/>
+        <editorHighlighterProvider filetype="Bicep"
+                                   implementationClass="org.jetbrains.plugins.textmate.language.syntax.highlighting.TextMateEditorHighlighterProvider"/>
+        <editorHighlighterProvider filetype="Bicep Parameters"
+                                   implementationClass="org.jetbrains.plugins.textmate.language.syntax.highlighting.TextMateEditorHighlighterProvider"/>
+        <lang.syntaxHighlighterFactory language="BigBicep"
+                                       implementationClass="org.jetbrains.plugins.textmate.language.syntax.highlighting.TextMateSyntaxHighlighterFactory"/>
+        <lang.parserDefinition language="BigBicep" implementationClass="sjorsverhoef.bigbicep.lang.BicepParserDefinition"/>
+        <lang.commenter language="BigBicep" implementationClass="sjorsverhoef.bigbicep.lang.BicepCommenter"/>
 
         <applicationService serviceImplementation="sjorsverhoef.bigbicep.settings.BigBicepSettings"/>
         <applicationConfigurable
@@ -52,11 +68,7 @@
             ]]></description>
         </server>
 
-        <!--
-            fileNamePatternMapping (instead of a custom FileType) keeps the TextMate syntax colouring intact.
-            See https://github.com/redhat-developer/lsp4ij/blob/main/docs/DeveloperGuide.md#file-name-pattern-mapping
-        -->
-        <fileNamePatternMapping patterns="*.bicep" serverId="bicep" languageId="bicep"/>
-        <fileNamePatternMapping patterns="*.bicepparam" serverId="bicep" languageId="bicep-params"/>
+        <fileTypeMapping fileType="Bicep" serverId="bicep" languageId="bicep"/>
+        <fileTypeMapping fileType="Bicep Parameters" serverId="bicep" languageId="bicep-params"/>
     </extensions>
 </idea-plugin>

@@ -55,6 +55,7 @@ A JDK 21 is resolved automatically through the Foojay toolchain resolver.
 
 | Path | Purpose |
 |---|---|
+| `src/main/kotlin/sjorsverhoef/bigbicep/lang` | `Bicep` / `Bicep Parameters` file types, marker language, minimal PSI and commenter |
 | `src/main/kotlin/sjorsverhoef/bigbicep/lsp` | LSP4IJ server factory, connection provider, language client and toolchain resolution |
 | `src/main/kotlin/sjorsverhoef/bigbicep/lsp/install` | LSP4IJ `ServerInstaller`: language server download and .NET runtime installation |
 | `src/main/kotlin/sjorsverhoef/bigbicep/json` | `bicepconfig.json` JSON schema provider (schema in `src/main/resources/schemas`) |

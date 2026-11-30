@@ -1,6 +1,11 @@
 package sjorsverhoef.bigbicep
 
+import com.intellij.openapi.editor.highlighter.EditorHighlighterFactory
+import com.intellij.openapi.fileTypes.PlainTextLikeFileType
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import sjorsverhoef.bigbicep.lang.BicepFileType
+import sjorsverhoef.bigbicep.lang.BicepLanguage
+import sjorsverhoef.bigbicep.lang.BicepParamFileType
 import sjorsverhoef.bigbicep.textmate.BicepTextMateBundleProvider
 import java.nio.file.Files
 
@@ -17,8 +22,24 @@ class BicepTextMateBundleProviderTest : BasePlatformTestCase() {
         assertTrue(Files.isRegularFile(bundle.path.resolve("language-configuration.json")))
     }
 
+    fun testBicepFilesHaveDedicatedFileTypes() {
+        val bicep = myFixture.configureByText("main.bicep", "param x string").virtualFile
+        val params = myFixture.configureByText("main.bicepparam", "using 'main.bicep'").virtualFile
+
+        // Plain-text-like types make the IDE advertise other Bicep plugins on every opened file.
+        assertSame(BicepFileType, bicep.fileType)
+        assertSame(BicepParamFileType, params.fileType)
+        assertFalse(bicep.fileType is PlainTextLikeFileType)
+        assertFalse(params.fileType is PlainTextLikeFileType)
+        assertSame(BicepLanguage, BicepFileType.language)
+        assertSame(BicepLanguage, BicepParamFileType.language)
+        assertSame(BicepLanguage, myFixture.psiManager.findFile(bicep)!!.language)
+        assertSame(BicepLanguage, myFixture.psiManager.findFile(params)!!.language)
+        assertSame(BicepParamFileType, myFixture.psiManager.findFile(params)!!.fileType)
+    }
+
     fun testBicepFilesGetHighlightedByTextMate() {
-        val file = myFixture.configureByText(
+        assertHighlightedByTextMate(
             "main.bicep",
             """
             // comment
@@ -29,9 +50,25 @@ class BicepTextMateBundleProviderTest : BasePlatformTestCase() {
             }
             """.trimIndent(),
         )
+        assertHighlightedByTextMate(
+            "main.bicepparam",
+            """
+            using 'main.bicep'
+            param location = 'westeurope'
+            """.trimIndent(),
+        )
+    }
 
-        val highlighter = com.intellij.openapi.editor.highlighter.EditorHighlighterFactory.getInstance()
-            .createEditorHighlighter(project, file.virtualFile)
+    fun testLineComment() {
+        myFixture.configureByText("main.bicep", "param <caret>location string")
+        myFixture.performEditorAction("CommentByLineComment")
+        // Whether a space follows the prefix depends on the code style, so only check the prefix itself.
+        assertEquals("// param location string", myFixture.editor.document.text.replaceFirst(Regex("^//\\s*"), "// "))
+    }
+
+    private fun assertHighlightedByTextMate(fileName: String, text: String) {
+        val file = myFixture.configureByText(fileName, text)
+        val highlighter = EditorHighlighterFactory.getInstance().createEditorHighlighter(project, file.virtualFile)
         highlighter.setText(file.text)
         val iterator = highlighter.createIterator(0)
         val tokenTypes = mutableSetOf<String>()
@@ -39,10 +76,6 @@ class BicepTextMateBundleProviderTest : BasePlatformTestCase() {
             tokenTypes += iterator.tokenType.toString()
             iterator.advance()
         }
-
-        assertTrue(
-            "Expected TextMate tokens, got $tokenTypes",
-            tokenTypes.any { it.contains("source.bicep") },
-        )
+        assertTrue("Expected TextMate tokens for $fileName, got $tokenTypes", tokenTypes.any { it.contains("source.bicep") })
     }
 }

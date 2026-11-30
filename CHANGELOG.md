@@ -14,4 +14,5 @@
 - Settings page for the language server version/path, dotnet path and auto-install, bicep CLI and az CLI paths
 - `Tools | Big Bicep` actions to restart or reinstall the language server
 - JSON schema for `bicepconfig.json` (completion and validation)
-- File icons for Bicep files using the official Bicep logo
+- Dedicated `Bicep` and `Bicep Parameters` file types (icons use the official Bicep logo) with line/block
+  commenting; TextMate colouring is kept and the IDE no longer advertises other Bicep plugins for these files
