@@ -1,0 +1,46 @@
+{
+  "name": "bicep",
+  "displayName": "Bicep",
+  "description": "Azure Bicep TextMate grammar bundled with the Big Bicep plugin. Grammar and language configuration are copied from https://github.com/Azure/bicep (src/textmate) and licensed under the MIT License, Copyright (c) Microsoft Corporation. See LICENSE.bicep.txt.",
+  "version": "0.49.2",
+  "publisher": "sjorsverhoef",
+  "license": "MIT",
+  "contributes": {
+    "languages": [
+      {
+        "id": "bicep",
+        "aliases": [
+          "Bicep",
+          "bicep"
+        ],
+        "extensions": [
+          ".bicep"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "bicep-params",
+        "aliases": [
+          "Bicep Parameters",
+          "Bicep Params"
+        ],
+        "extensions": [
+          ".bicepparam"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "bicep",
+        "scopeName": "source.bicep",
+        "path": "./bicep.tmlanguage"
+      },
+      {
+        "language": "bicep-params",
+        "scopeName": "source.bicep",
+        "path": "./bicep.tmlanguage"
+      }
+    ]
+  }
+}

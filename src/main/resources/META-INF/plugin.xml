@@ -1,0 +1,50 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <id>sjorsverhoef.bigbicep</id>
+    <name>Big Bicep</name>
+    <vendor url="https://github.com/sjorsverhoef">Sjors Verhoef</vendor>
+
+    <!-- Works in every IntelliJ-based IDE (including Rider and the free IDEs). -->
+    <depends>com.intellij.modules.platform</depends>
+    <!-- LSP client: https://github.com/redhat-developer/lsp4ij -->
+    <depends>com.redhat.devtools.lsp4ij</depends>
+    <!-- Syntax highlighting via the official Bicep TextMate grammar. -->
+    <depends>org.jetbrains.plugins.textmate</depends>
+
+    <resource-bundle>messages.BigBicepBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <textmate.bundleProvider implementation="sjorsverhoef.bigbicep.textmate.BicepTextMateBundleProvider"/>
+        <fileIconProvider implementation="sjorsverhoef.bigbicep.BicepFileIconProvider"/>
+
+        <applicationService serviceImplementation="sjorsverhoef.bigbicep.settings.BigBicepSettings"/>
+        <applicationConfigurable
+                parentId="language"
+                id="sjorsverhoef.bigbicep.settings"
+                instance="sjorsverhoef.bigbicep.settings.BigBicepConfigurable"
+                key="settings.display.name"
+                bundle="messages.BigBicepBundle"/>
+
+        <notificationGroup id="Big Bicep" displayType="BALLOON" bundle="messages.BigBicepBundle" key="notification.group"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server id="bicep"
+                name="Bicep Language Server"
+                factoryClass="sjorsverhoef.bigbicep.lsp.BicepLanguageServerFactory"
+                icon="sjorsverhoef.bigbicep.BigBicepIcons.Bicep"
+                singleton="true">
+            <description><![CDATA[
+                The official <a href="https://github.com/Azure/bicep">Azure Bicep</a> language server
+                (Bicep.LangServer), run with the .NET runtime.
+            ]]></description>
+        </server>
+
+        <!--
+            fileNamePatternMapping (instead of a custom FileType) keeps the TextMate syntax colouring intact.
+            See https://github.com/redhat-developer/lsp4ij/blob/main/docs/DeveloperGuide.md#file-name-pattern-mapping
+        -->
+        <fileNamePatternMapping patterns="*.bicep" serverId="bicep" languageId="bicep"/>
+        <fileNamePatternMapping patterns="*.bicepparam" serverId="bicep" languageId="bicep-params"/>
+    </extensions>
+</idea-plugin>
