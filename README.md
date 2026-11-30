@@ -55,5 +55,5 @@ A JDK 21 is resolved automatically through the Foojay toolchain resolver.
 
 ## License
 
-MIT – see [LICENSE](LICENSE). The bundled Bicep grammar is © Microsoft Corporation, MIT licensed
-(`src/main/textmate/bicep/LICENSE.bicep.txt`).
+MIT – see [LICENSE](LICENSE). The bundled Bicep grammar and the Bicep logo/file icons are
+© Microsoft Corporation, MIT licensed (`src/main/textmate/bicep/LICENSE.bicep.txt`).
