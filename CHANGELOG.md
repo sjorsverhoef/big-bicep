@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Ctrl/Cmd+hover, highlight usages and word selection now operate on the identifier under the cursor instead of the
+  whole file (LSP4IJ semantic-tokens view provider is registered for the Bicep language)
+- `Bicep` and `Bicep Parameters` file types had the same display name
+- The language server failed to start when the project directory did not exist (e.g. LightEdit); it now falls back
+  to the server's own directory
+- The language server is no longer started (or downloaded) while running unit tests
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

@@ -14,6 +14,9 @@ import com.redhat.devtools.lsp4ij.server.OSProcessStreamConnectionProvider
 import sjorsverhoef.bigbicep.BigBicepBundle
 import sjorsverhoef.bigbicep.settings.BigBicepConfigurable
 import sjorsverhoef.bigbicep.settings.BigBicepSettings
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
 
 /**
  * Starts `dotnet Bicep.LangServer.dll --stdio`.
@@ -30,7 +33,7 @@ class BicepStreamConnectionProvider(
         val message = when (val resolution = resolver.resolve(BigBicepSettings.getInstance())) {
             is BicepToolchainResolution.Ready -> {
                 commandLine = GeneralCommandLine(resolution.toolchain.command)
-                    .withWorkDirectory(project.basePath)
+                    .withWorkDirectory(workingDirectory(resolution.toolchain).toString())
                     .withEnvironment("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
                     .withEnvironment("DOTNET_NOLOGO", "1")
                 super.start()
@@ -45,6 +48,10 @@ class BicepStreamConnectionProvider(
     }
 
     override fun getInitializationOptions(rootUri: VirtualFile?): Any = mapOf("enableRegistryContent" to true)
+
+    /** The project directory when it exists (LightEdit/default projects may have none), else the server's own directory. */
+    private fun workingDirectory(toolchain: BicepToolchain): Path =
+        project.basePath?.let(Paths::get)?.takeIf(Files::isDirectory) ?: toolchain.languageServerDll.parent
 
     private fun notify(message: String) {
         NotificationGroupManager.getInstance()
