@@ -1,18 +1,26 @@
 package sjorsverhoef.bigbicep.textmate
 
-import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.extensions.PluginAware
+import com.intellij.openapi.extensions.PluginDescriptor
 import org.jetbrains.plugins.textmate.api.TextMateBundleProvider
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Registers the official Bicep TextMate grammar (https://github.com/Azure/bicep, MIT) with the platform's
- * TextMate plugin. The bundle is shipped as plain files under `<plugin dir>/textmate/bicep` because the
- * TextMate plugin needs a real filesystem [Path].
+ * Registers the Bicep TextMate bundle shipped in `<plugin dir>/textmate/bicep`.
+ *
+ * The bundle is kept outside the jar because [TextMateBundleProvider.PluginBundle] needs a real [Path].
+ * The plugin directory comes from the [PluginDescriptor] the platform injects through [PluginAware].
  */
-class BicepTextMateBundleProvider : TextMateBundleProvider {
+class BicepTextMateBundleProvider : TextMateBundleProvider, PluginAware {
+    private var pluginPath: Path? = null
+
+    override fun setPluginDescriptor(pluginDescriptor: PluginDescriptor) {
+        pluginPath = pluginDescriptor.pluginPath
+    }
+
     override fun getBundles(): List<TextMateBundleProvider.PluginBundle> {
         val dir = resolveBundleDir() ?: return emptyList()
         return listOf(TextMateBundleProvider.PluginBundle(BUNDLE_NAME, dir))
@@ -22,8 +30,8 @@ class BicepTextMateBundleProvider : TextMateBundleProvider {
         val candidates = buildList {
             // Overridable for tests and for running the grammar straight from the source tree.
             System.getProperty(TEXTMATE_DIR_PROPERTY)?.let { add(Paths.get(it).resolve(BUNDLE_NAME)) }
-            // Installed layout: <plugin dir>/lib/big-bicep.jar -> <plugin dir>/textmate/bicep (copied by prepareSandbox).
-            PathManager.getJarForClass(javaClass)?.parent?.parent?.let { add(it.resolve("textmate").resolve(BUNDLE_NAME)) }
+            // Installed layout: <plugin dir>/textmate/bicep, copied next to lib/ by the prepareSandbox tasks.
+            pluginPath?.let { add(it.resolve("textmate").resolve(BUNDLE_NAME)) }
         }
         val dir = candidates.firstOrNull { Files.isRegularFile(it.resolve("package.json")) }
         if (dir == null) {

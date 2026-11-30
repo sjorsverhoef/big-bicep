@@ -110,7 +110,8 @@ changelog {
 val textMateBundleDir = layout.projectDirectory.dir("src/main/textmate")
 
 tasks {
-    prepareSandbox {
+    // Applies to prepareSandbox, prepareTestSandbox and the per-task variants such as prepareSandbox_runIde.
+    withType<org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask>().configureEach {
         from(textMateBundleDir) {
             into("${intellijPlatform.projectName.get()}/textmate")
         }
