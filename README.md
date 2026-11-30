@@ -44,7 +44,8 @@ Offline or locked-down machines can point the plugin to an existing `Bicep.LangS
 ./gradlew buildPlugin      # build the plugin zip into build/distributions
 ./gradlew check            # run tests (set BIGBICEP_LS_SMOKE=1 to also download the real language server and run an LSP handshake)
 ./gradlew verifyPlugin     # run the IntelliJ Plugin Verifier against the recommended IDEs and Rider
-./gradlew runIde           # start a sandbox IDE with the plugin installed
+./gradlew runIde           # start a sandbox IntelliJ IDEA with the plugin installed
+./gradlew runRider         # same for Rider; add -PriderLocalPath=/path/to/Rider.app to reuse an installed Rider
 ```
 
 The project uses the [IntelliJ Platform Gradle Plugin](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html)

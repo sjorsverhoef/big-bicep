@@ -109,6 +109,19 @@ changelog {
 // so it is shipped next to lib/ inside the plugin distribution instead of inside the jar.
 val textMateBundleDir = layout.projectDirectory.dir("src/main/textmate")
 
+// `./gradlew runRider` starts a Rider sandbox with the plugin. Pass -PriderLocalPath=/path/to/Rider.app (or put
+// riderLocalPath into ~/.gradle/gradle.properties) to reuse an installed Rider instead of downloading one.
+intellijPlatformTesting.runIde.register("runRider") {
+    val localRider = providers.gradleProperty("riderLocalPath")
+    if (localRider.isPresent) {
+        localPath = layout.projectDirectory.dir(localRider.get())
+    } else {
+        type = IntelliJPlatformType.Rider
+        version = riderVerifierVersion
+        useInstaller = false
+    }
+}
+
 tasks {
     // Applies to prepareSandbox, prepareTestSandbox and the per-task variants such as prepareSandbox_runIde.
     withType<org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask>().configureEach {
