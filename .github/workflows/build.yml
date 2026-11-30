@@ -4,7 +4,7 @@
 # - Run the 'verifyPlugin' task and upload Plugin Verifier reports.
 # - Create a draft GitHub release on non-pull-request runs.
 #
-# The workflow is triggered on pushes to the 'main' branch and on pull_request events.
+# The workflow is triggered on pushes to the 'main' branch, on pull_request events, and manually (workflow_dispatch).
 #
 # GitHub Actions reference: https://docs.github.com/actions
 #
@@ -16,6 +16,8 @@ on:
     branches: [ main ]
   # Trigger the workflow on any pull request
   pull_request:
+  # Allow manual runs from the Actions tab or `gh workflow run build.yml`
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
