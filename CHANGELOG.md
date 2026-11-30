@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - Project scaffold based on the IntelliJ Platform Plugin Template
@@ -16,3 +18,6 @@
 - JSON schema for `bicepconfig.json` (completion and validation)
 - Dedicated `Bicep` and `Bicep Parameters` file types (icons use the official Bicep logo) with line/block
   commenting; TextMate colouring is kept and the IDE no longer advertises other Bicep plugins for these files
+
+[Unreleased]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sjorsverhoef/big-bicep/commits/v0.1.0
