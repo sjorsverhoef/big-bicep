@@ -10,6 +10,8 @@
     <depends>com.redhat.devtools.lsp4ij</depends>
     <!-- Syntax highlighting via the official Bicep TextMate grammar. -->
     <depends>org.jetbrains.plugins.textmate</depends>
+    <!-- bicepconfig.json schema support; optional so the plugin also loads where the JSON plugin is disabled. -->
+    <depends optional="true" config-file="bigbicep-json.xml">com.intellij.modules.json</depends>
 
     <resource-bundle>messages.BigBicepBundle</resource-bundle>
 
@@ -27,6 +29,16 @@
 
         <notificationGroup id="Big Bicep" displayType="BALLOON" bundle="messages.BigBicepBundle" key="notification.group"/>
     </extensions>
+
+    <actions>
+        <group id="sjorsverhoef.bigbicep.ToolsGroup" popup="true" icon="sjorsverhoef.bigbicep.BigBicepIcons.Bicep">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="sjorsverhoef.bigbicep.RestartLanguageServer"
+                    class="sjorsverhoef.bigbicep.actions.RestartBicepLanguageServerAction"/>
+            <action id="sjorsverhoef.bigbicep.ReinstallLanguageServer"
+                    class="sjorsverhoef.bigbicep.actions.ReinstallBicepLanguageServerAction"/>
+        </group>
+    </actions>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
         <server id="bicep"

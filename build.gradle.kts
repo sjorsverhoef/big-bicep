@@ -30,6 +30,7 @@ dependencies {
         intellijIdea(platformVersion)
 
         bundledPlugin("org.jetbrains.plugins.textmate")
+        bundledPlugin("com.intellij.modules.json")
         plugin(lsp4ijVersion.map { "com.redhat.devtools.lsp4ij:$it" })
 
         pluginVerifier()

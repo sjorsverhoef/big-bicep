@@ -94,9 +94,17 @@ jobs:
         with:
           cache-read-only: true
 
+      # .NET runtime for the language server smoke test (downloads the real Bicep.LangServer and performs an LSP handshake)
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
       # Run tests
       - name: Run Tests
         run: ./gradlew check
+        env:
+          BIGBICEP_LS_SMOKE: "1"
 
       # Collect Tests Result of failed tests
       - name: Collect Tests Result

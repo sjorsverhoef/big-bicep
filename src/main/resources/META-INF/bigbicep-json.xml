@@ -1,0 +1,6 @@
+<!-- Loaded only when the JSON plugin is available (optional dependency on com.intellij.modules.json). -->
+<idea-plugin>
+    <extensions defaultExtensionNs="JavaScript">
+        <JsonSchema.ProviderFactory implementation="sjorsverhoef.bigbicep.json.BicepConfigJsonSchemaProviderFactory"/>
+    </extensions>
+</idea-plugin>

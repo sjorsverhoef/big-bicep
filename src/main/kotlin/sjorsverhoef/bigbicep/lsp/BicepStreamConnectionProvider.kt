@@ -1,8 +1,11 @@
 package sjorsverhoef.bigbicep.lsp
 
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.notification.Notification
+import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -15,33 +18,40 @@ import sjorsverhoef.bigbicep.settings.BigBicepSettings
 /**
  * Starts `dotnet Bicep.LangServer.dll --stdio`.
  *
- * Phase 0: the server and dotnet locations come from the settings only. Automatic download of the language
- * server and detection/installation of the .NET runtime follow in Phase 1.
+ * By the time LSP4IJ calls [start], [sjorsverhoef.bigbicep.lsp.install.BicepServerInstaller] has already
+ * downloaded anything that was missing, so an unresolved toolchain here means a misconfiguration.
  */
-class BicepStreamConnectionProvider(private val project: Project) : OSProcessStreamConnectionProvider() {
+class BicepStreamConnectionProvider(
+    private val project: Project,
+    private val resolver: BicepToolchainResolver = BicepToolchainResolver(),
+) : OSProcessStreamConnectionProvider() {
 
     override fun start() {
-        val command = BicepLanguageServerLocator.resolveCommand(BigBicepSettings.getInstance())
-            ?: run {
-                notifyNotConfigured()
-                throw CannotStartProcessException(BigBicepBundle.message("lsp.notConfigured.message"))
+        val message = when (val resolution = resolver.resolve(BigBicepSettings.getInstance())) {
+            is BicepToolchainResolution.Ready -> {
+                commandLine = GeneralCommandLine(resolution.toolchain.command)
+                    .withWorkDirectory(project.basePath)
+                    .withEnvironment("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+                    .withEnvironment("DOTNET_NOLOGO", "1")
+                super.start()
+                return
             }
-        commandLine = GeneralCommandLine(command).withWorkDirectory(project.basePath)
-        super.start()
+            is BicepToolchainResolution.InvalidSettings -> resolution.message
+            is BicepToolchainResolution.LanguageServerMissing -> BigBicepBundle.message("lsp.notConfigured.message")
+            is BicepToolchainResolution.DotnetMissing -> BigBicepBundle.message("lsp.install.dotnetMissing", resolution.requiredMajorVersion)
+        }
+        notify(message)
+        throw CannotStartProcessException(message)
     }
 
     override fun getInitializationOptions(rootUri: VirtualFile?): Any = mapOf("enableRegistryContent" to true)
 
-    private fun notifyNotConfigured() {
+    private fun notify(message: String) {
         NotificationGroupManager.getInstance()
             .getNotificationGroup(NOTIFICATION_GROUP)
-            .createNotification(
-                BigBicepBundle.message("lsp.notConfigured.title"),
-                BigBicepBundle.message("lsp.notConfigured.message"),
-                NotificationType.WARNING,
-            )
-            .addAction(object : com.intellij.notification.NotificationAction(BigBicepBundle.message("settings.display.name")) {
-                override fun actionPerformed(e: com.intellij.openapi.actionSystem.AnActionEvent, notification: com.intellij.notification.Notification) {
+            .createNotification(BigBicepBundle.message("lsp.notConfigured.title"), message, NotificationType.WARNING)
+            .addAction(object : NotificationAction(BigBicepBundle.message("settings.display.name")) {
+                override fun actionPerformed(e: AnActionEvent, notification: Notification) {
                     ShowSettingsUtil.getInstance().showSettingsDialog(project, BigBicepConfigurable::class.java)
                     notification.expire()
                 }
