@@ -1,6 +1,8 @@
 # Big Bicep
 
 [![Build](https://github.com/sjorsverhoef/big-bicep/actions/workflows/build.yml/badge.svg)](https://github.com/sjorsverhoef/big-bicep/actions/workflows/build.yml)
+[![Version](https://img.shields.io/jetbrains/plugin/v/36632-big-bicep.svg)](https://plugins.jetbrains.com/plugin/36632-big-bicep)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/36632-big-bicep.svg)](https://plugins.jetbrains.com/plugin/36632-big-bicep)
 
 <!-- Plugin description -->
 **Big Bicep** brings [Azure Bicep](https://github.com/Azure/bicep) to every JetBrains IDE – including Rider and the
@@ -19,9 +21,20 @@ Features:
   `az deployment what-if` integration
 <!-- Plugin description end -->
 
+## Installation
+
+- **JetBrains Marketplace**: <kbd>Settings</kbd> › <kbd>Plugins</kbd> › <kbd>Marketplace</kbd> › search for
+  "Big Bicep" › <kbd>Install</kbd>, or install from the
+  [plugin page](https://plugins.jetbrains.com/plugin/36632-big-bicep).
+- **Manually**: download the zip from the [latest release](https://github.com/sjorsverhoef/big-bicep/releases/latest)
+  and use <kbd>Settings</kbd> › <kbd>Plugins</kbd> › <kbd>⚙️</kbd> › <kbd>Install plugin from disk…</kbd>.
+
+Then open any `.bicep` or `.bicepparam` file; the language server is downloaded on first use.
+
 ## Status
 
-Early development, not yet published to the Marketplace. See [CHANGELOG.md](CHANGELOG.md).
+Early access (0.x). See [CHANGELOG.md](CHANGELOG.md); bugs and ideas go to the
+[issue tracker](https://github.com/sjorsverhoef/big-bicep/issues).
 
 ## Requirements
 
