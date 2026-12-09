@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- Ctrl/Cmd+hover no longer highlights keywords or unresolved references, or falls back to a whole-file highlight
+  when a semantic token is unavailable.
 - Ctrl/Cmd+hover, highlight usages and word selection now operate on the identifier under the cursor instead of the
   whole file (LSP4IJ semantic-tokens view provider is registered for the Bicep language)
 - `Bicep` and `Bicep Parameters` file types had the same display name

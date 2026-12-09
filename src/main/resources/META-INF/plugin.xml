@@ -34,10 +34,10 @@
                                        implementationClass="org.jetbrains.plugins.textmate.language.syntax.highlighting.TextMateSyntaxHighlighterFactory"/>
         <lang.parserDefinition language="BigBicep" implementationClass="sjorsverhoef.bigbicep.lang.BicepParserDefinition"/>
         <lang.commenter language="BigBicep" implementationClass="sjorsverhoef.bigbicep.lang.BicepCommenter"/>
+        <gotoDeclarationHandler implementation="sjorsverhoef.bigbicep.lang.BicepGotoDeclarationHandler"
+                                order="first, before LSPGotoDeclarationHandler"/>
         <!--
-            Our PSI is a single text leaf. This LSP4IJ view provider synthesises word-level PSI elements from the
-            server's semantic tokens, so Ctrl/Cmd+hover, "highlight usages", word selection etc. work on identifiers
-            instead of the whole file. LSP4IJ applies it automatically only to TextMate/plain-text file types.
+            Use semantic tokens for navigation and usages where available, with lexical PSI as a fallback.
         -->
         <lang.fileViewProviderFactory language="BigBicep"
                                       implementationClass="com.redhat.devtools.lsp4ij.features.semanticTokens.viewProvider.LSPSemanticTokensStructurelessFileViewProviderFactory"/>
