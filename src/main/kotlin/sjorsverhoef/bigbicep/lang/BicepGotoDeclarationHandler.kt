@@ -16,9 +16,11 @@ import java.util.concurrent.atomic.AtomicLong
  * Decides what Ctrl/Cmd+hover underlines in Bicep files. The platform underlines the PSI leaf under the pointer as
  * soon as a handler returns a target for it, so a target is only returned when the language server links that text.
  *
- * LSP4IJ's own handler links whatever position the server answers for, which includes keywords and comments.
+ * LSP4IJ's handler finds the targets, but on its own it links whatever position the server answers for, which
+ * includes keywords and comments.
  */
 class BicepGotoDeclarationHandler : GotoDeclarationHandler {
+    private val definitions = LSPGotoDeclarationHandler()
     private val links = LSPDocumentLinkGotoDeclarationHandler()
     private val hovers = AtomicLong()
 
@@ -31,8 +33,8 @@ class BicepGotoDeclarationHandler : GotoDeclarationHandler {
         if (!range.isEmpty) {
             // The platform also hovers an identifier from the position right behind it.
             val position = offset.coerceIn(range.startOffset, range.endOffset - 1)
-            val targets = LSPGotoDeclarationHandler.getGotoDeclarationTargets(sourceElement, position)
-            if (targets.isNotEmpty() && BicepDefinitions.origins(file, editor.document, position).any { it.contains(range) }) {
+            val targets = definitions.getGotoDeclarationTargets(sourceElement, position, editor)
+            if (!targets.isNullOrEmpty() && BicepDefinitions.origins(file, editor.document, position).any { it.contains(range) }) {
                 return targets
             }
         }

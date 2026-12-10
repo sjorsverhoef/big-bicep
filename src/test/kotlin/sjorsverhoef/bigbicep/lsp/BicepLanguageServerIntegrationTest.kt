@@ -102,8 +102,12 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         for (word in listOf("param", "trailing", "output", "missingSymbol")) {
             repeat(2) { assertEmpty("Hover on '$word'", hoverRanges(text.indexOf(word) + 1)) }
         }
+        // A declared name resolves to itself, which leaves nothing to navigate to.
+        assertEmpty(hoverRanges(text.indexOf("location string") + 1))
         assertEquals(listOf(usage), hoverRanges(usage.startOffset + 1))
-        // Moving on to text that links nowhere drops the underline again.
+        // Moving on to text that links nowhere drops the underline again, whether or not the server answers for it.
+        assertEmpty(hoverRanges(text.indexOf("missingSymbol") + 1))
+        assertEquals(listOf(usage), hoverRanges(usage.startOffset + 1))
         assertEmpty(hoverRanges(text.indexOf("output") + 1))
 
         myFixture.editor.caretModel.moveToOffset(usage.startOffset + 1)
