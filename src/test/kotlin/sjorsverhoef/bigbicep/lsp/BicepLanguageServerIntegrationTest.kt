@@ -21,7 +21,6 @@ import com.intellij.testFramework.TestApplicationManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.redhat.devtools.lsp4ij.LanguageServerManager
 import com.redhat.devtools.lsp4ij.ServerStatus
-import com.redhat.devtools.lsp4ij.features.semanticTokens.viewProvider.LSPSemanticTokensFileViewProvider
 import com.redhat.devtools.lsp4ij.installation.download.DownloadUtils
 import sjorsverhoef.bigbicep.lsp.install.BicepLanguageServerDownloader
 import sjorsverhoef.bigbicep.settings.BigBicepSettings
@@ -31,8 +30,8 @@ import java.nio.file.Paths
 
 /**
  * Drives the real language server through LSP4IJ inside the test IDE: opening a `.bicep` file must start
- * `Bicep.LangServer`, publish diagnostics that show up as error highlights, and provide semantic tokens from which
- * LSP4IJ builds word-level PSI elements (what Ctrl/Cmd+hover and highlight-usages operate on).
+ * `Bicep.LangServer`, publish diagnostics that show up as error highlights, colour the file with semantic tokens, and
+ * make Ctrl/Cmd+hover and go to declaration work on the symbol under the pointer.
  *
  * Needs network access and a .NET runtime; enabled with `BIGBICEP_LS_SMOKE=1` like [BicepLanguageServerSmokeTest].
  * `BIGBICEP_LS_CACHE` may point to a directory to reuse the download between runs.
@@ -73,6 +72,7 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
             return
         }
         val text = """
+            @description('Deployment location') // trailing comment
             param location string = 1
             output loc string = location
             output unresolved string = missingSymbol
@@ -84,11 +84,32 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         val virtualFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path)!!
         myFixture.openFileInEditor(virtualFile)
         assertEquals(text, myFixture.editor.document.text)
+        // As for a file restored at IDE startup: highlighted, and so asked for its semantic tokens, before the server
+        // has registered them.
+        myFixture.doHighlighting()
 
         val serverFuture = LanguageServerManager.getInstance(project).getLanguageServer("bicep", virtualFile)
         val server = waitForValue("language server to start", 180_000) { if (serverFuture.isDone) serverFuture.get() else null }
         assertNotNull("No language server for $virtualFile", server)
         assertEquals(ServerStatus.started, server.serverWrapper.serverStatus)
+
+        // No semantic tokens are loaded at this point; hover and navigation must not need them.
+        val usage = TextRange.from(text.lastIndexOf("location"), "location".length)
+        assertEquals(usage, myFixture.file.findElementAt(usage.startOffset)!!.textRange)
+
+        // The server answers for the keyword and the comment too, with the declared name as the origin of the answer.
+        // Twice each: an answer must not turn the text into a link for the next hover.
+        for (word in listOf("param", "trailing", "output", "missingSymbol")) {
+            repeat(2) { assertEmpty("Hover on '$word'", hoverRanges(text.indexOf(word) + 1)) }
+        }
+        assertEquals(listOf(usage), hoverRanges(usage.startOffset + 1))
+        // Moving on to text that links nowhere drops the underline again.
+        assertEmpty(hoverRanges(text.indexOf("output") + 1))
+
+        myFixture.editor.caretModel.moveToOffset(usage.startOffset + 1)
+        myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals(text.indexOf("location string"), myFixture.editor.caretModel.offset)
 
         val errors = waitForValue("error diagnostics", 90_000) {
             errorHighlights().takeIf { it.isNotEmpty() }
@@ -97,18 +118,10 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         assertNotNull("Expected the Bicep type error among $errors", typeError)
         assertEquals(TextRange(text.indexOf("1"), text.indexOf("1") + 1), TextRange(typeError!!.startOffset, typeError.endOffset))
 
-        val usageOffset = text.lastIndexOf("location")
-        val element = waitForValue("semantic token PSI", 60_000) {
-            val provider = myFixture.file.viewProvider as? LSPSemanticTokensFileViewProvider ?: return@waitForValue null
-            if (!provider.isEnabled) return@waitForValue null
-            provider.findReferenceAt(usageOffset)?.element
+        waitForValue("semantic token colouring", 60_000) {
+            myFixture.doHighlighting(HighlightSeverity.INFORMATION)
+                .firstOrNull { it.severity == HighlightSeverity.INFORMATION && TextRange(it.startOffset, it.endOffset) == usage }
         }
-        assertEquals("location", element.text)
-        assertEquals(TextRange(usageOffset, usageOffset + "location".length), element.textRange)
-
-        assertEmpty(hoverRanges(text.indexOf("output") + 1))
-        assertEmpty(hoverRanges(text.indexOf("missingSymbol") + 1))
-        assertEquals(listOf(element.textRange), hoverRanges(usageOffset + 1))
     }
 
     private fun hoverRanges(offset: Int): List<TextRange> {
@@ -131,6 +144,7 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         )
         val job = checkNotNull(handler.handlerJob())
         PlatformTestUtil.waitWithEventsDispatching("Bicep hover highlighting", { job.isCompleted }, 10)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         return editor.markupModel.allHighlighters.filter { it.layer == HighlighterLayer.HYPERLINK }.map { it.textRange }
     }
 
@@ -152,4 +166,5 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         }
         throw AssertionError("Timed out waiting for $what")
     }
+
 }

@@ -15,7 +15,11 @@ import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 
 /**
- * Minimal PSI with bounded lexical leaves. LSP4IJ supplies semantic elements and navigation targets.
+ * Minimal PSI: a flat list of words, punctuation and whitespace. Everything semantic comes from the language server.
+ *
+ * LSP4IJ's semantic-token PSI is deliberately not used on top of it. It is one element spanning the file whenever the
+ * tokens are not loaded (until the server has answered, and again after every edit), which made Ctrl/Cmd+hover
+ * underline the whole file and Ctrl/Cmd+click jump to its start.
  *
  * Without a parser definition the PSI file would belong to `PlainTextLanguage`, and language-keyed
  * extensions (commenter, LSP4IJ language features, ...) registered for [BicepLanguage] would never apply.

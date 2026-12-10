@@ -6,6 +6,11 @@
 
 ### Fixed
 
+- Ctrl/Cmd+hover could underline the whole file, keywords or comments, and Ctrl/Cmd+click could jump to the start of
+  the file with "It's the only usage". Hover now underlines only the word the language server links, whether or not
+  semantic tokens are loaded, and no longer leaves the previous symbol underlined when the pointer moves on.
+- Files that were already open when the language server started (e.g. restored at IDE startup) got no semantic token
+  colouring until they were edited.
 - Ctrl/Cmd+hover no longer highlights keywords or unresolved references, or falls back to a whole-file highlight
   when a semantic token is unavailable.
 - Ctrl/Cmd+hover, highlight usages and word selection now operate on the identifier under the cursor instead of the

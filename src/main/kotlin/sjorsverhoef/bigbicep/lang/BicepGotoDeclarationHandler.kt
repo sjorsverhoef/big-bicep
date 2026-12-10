@@ -2,27 +2,62 @@ package sjorsverhoef.bigbicep.lang
 
 import com.intellij.codeInsight.navigation.CtrlMouseHandler2
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.event.VisibleAreaEvent
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.psi.PsiElement
 import com.redhat.devtools.lsp4ij.features.documentLink.LSPDocumentLinkGotoDeclarationHandler
 import com.redhat.devtools.lsp4ij.features.navigation.LSPGotoDeclarationHandler
+import sjorsverhoef.bigbicep.lsp.BicepDefinitions
+import java.util.concurrent.atomic.AtomicLong
 
+/**
+ * Decides what Ctrl/Cmd+hover underlines in Bicep files. The platform underlines the PSI leaf under the pointer as
+ * soon as a handler returns a target for it, so a target is only returned when the language server links that text.
+ *
+ * LSP4IJ's own handler links whatever position the server answers for, which includes keywords and comments.
+ */
 class BicepGotoDeclarationHandler : GotoDeclarationHandler {
-    private val definitions = LSPGotoDeclarationHandler()
     private val links = LSPDocumentLinkGotoDeclarationHandler()
+    private val hovers = AtomicLong()
 
     override fun getGotoDeclarationTargets(sourceElement: PsiElement?, offset: Int, editor: Editor): Array<out PsiElement?>? {
-        if (sourceElement?.containingFile !is BicepFile || !isCtrlMouseHover()) return null
+        val file = sourceElement?.containingFile as? BicepFile
+        if (file == null || !isCtrlMouseHover()) return null
+        val hover = hovers.incrementAndGet()
 
-        val targets = definitions.getGotoDeclarationTargets(sourceElement, offset, editor)
-        if (!targets.isNullOrEmpty()) return targets
+        val range = sourceElement.textRange
+        if (!range.isEmpty) {
+            // The platform also hovers an identifier from the position right behind it.
+            val position = offset.coerceIn(range.startOffset, range.endOffset - 1)
+            val targets = LSPGotoDeclarationHandler.getGotoDeclarationTargets(sourceElement, position)
+            if (targets.isNotEmpty() && BicepDefinitions.origins(file, editor.document, position).any { it.contains(range) }) {
+                return targets
+            }
+        }
 
         val documentLinks = links.getGotoDeclarationTargets(sourceElement, offset, editor)
         if (documentLinks?.any { it != null } == true) return documentLinks
 
         // Returning null lets the generic LSP evaluator guess a target from the word, even if it cannot resolve.
+        dropUnderline(editor, hover)
         throw ProcessCanceledException()
+    }
+
+    /**
+     * The platform only replaces the underline of the previously hovered symbol when a hover computes a result, and
+     * cancelling is not one. Without this that underline stays while the pointer is over text that links nowhere.
+     */
+    private fun dropUnderline(editor: Editor, hover: Long) {
+        val project = editor.project ?: return
+        ApplicationManager.getApplication().invokeLater({
+            // A newer hover decides for itself; dropping here would cancel it.
+            if (hover == hovers.get() && !editor.isDisposed) {
+                val area = editor.scrollingModel.visibleArea
+                project.getServiceIfCreated(CtrlMouseHandler2::class.java)?.visibleAreaChanged(VisibleAreaEvent(editor, area, area))
+            }
+        }, project.disposed)
     }
 
     // Match LSP4IJ's hover detection for compatibility with IDEs predating CtrlMouseActionElement.

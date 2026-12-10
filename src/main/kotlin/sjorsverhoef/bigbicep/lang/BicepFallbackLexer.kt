@@ -4,7 +4,7 @@ import com.intellij.lexer.LexerBase
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 
-/** Keeps PSI ranges local when LSP4IJ has no semantic token for an offset. */
+/** Splits the text into words, so that PSI-based editor features such as the Ctrl/Cmd+hover underline work on one word. */
 internal class BicepFallbackLexer : LexerBase() {
     private var buffer: CharSequence = ""
     private var end = 0

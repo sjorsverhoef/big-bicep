@@ -36,11 +36,6 @@
         <lang.commenter language="BigBicep" implementationClass="sjorsverhoef.bigbicep.lang.BicepCommenter"/>
         <gotoDeclarationHandler implementation="sjorsverhoef.bigbicep.lang.BicepGotoDeclarationHandler"
                                 order="first, before LSPGotoDeclarationHandler"/>
-        <!--
-            Use semantic tokens for navigation and usages where available, with lexical PSI as a fallback.
-        -->
-        <lang.fileViewProviderFactory language="BigBicep"
-                                      implementationClass="com.redhat.devtools.lsp4ij.features.semanticTokens.viewProvider.LSPSemanticTokensStructurelessFileViewProviderFactory"/>
 
         <applicationService serviceImplementation="sjorsverhoef.bigbicep.settings.BigBicepSettings"/>
         <applicationConfigurable
