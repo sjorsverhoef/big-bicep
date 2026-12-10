@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-10
+
 ### Fixed
 
 - Ctrl/Cmd+hover could underline the whole file, keywords or comments, and Ctrl/Cmd+click could jump to the start of
@@ -45,7 +47,8 @@
 - Dedicated `Bicep` and `Bicep Parameters` file types (icons use the official Bicep logo) with line/block
   commenting; TextMate colouring is kept and the IDE no longer advertises other Bicep plugins for these files
 
-[Unreleased]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/sjorsverhoef/big-bicep/commits/v0.1.0
