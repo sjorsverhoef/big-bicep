@@ -11,8 +11,18 @@
   semantic tokens are loaded, and no longer leaves the previous symbol underlined when the pointer moves on.
 - Files that were already open when the language server started (e.g. restored at IDE startup) got no semantic token
   colouring until they were edited.
+
+## [0.1.2] - 2026-12-09
+
+### Fixed
+
 - Ctrl/Cmd+hover no longer highlights keywords or unresolved references, or falls back to a whole-file highlight
   when a semantic token is unavailable.
+
+## [0.1.1] - 2026-12-09
+
+### Fixed
+
 - Ctrl/Cmd+hover, highlight usages and word selection now operate on the identifier under the cursor instead of the
   whole file (LSP4IJ semantic-tokens view provider is registered for the Bicep language)
 - `Bicep` and `Bicep Parameters` file types had the same display name
@@ -35,5 +45,7 @@
 - Dedicated `Bicep` and `Bicep Parameters` file types (icons use the official Bicep logo) with line/block
   commenting; TextMate colouring is kept and the IDE no longer advertises other Bicep plugins for these files
 
-[Unreleased]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/sjorsverhoef/big-bicep/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/sjorsverhoef/big-bicep/commits/v0.1.0
