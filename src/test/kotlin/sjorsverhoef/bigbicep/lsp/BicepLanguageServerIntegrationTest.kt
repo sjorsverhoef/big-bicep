@@ -3,6 +3,7 @@ package sjorsverhoef.bigbicep.lsp
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInsight.navigation.CtrlMouseHandler2
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.MouseShortcut
 import com.intellij.openapi.application.ApplicationManager
@@ -22,6 +23,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.redhat.devtools.lsp4ij.LanguageServerManager
 import com.redhat.devtools.lsp4ij.ServerStatus
 import com.redhat.devtools.lsp4ij.installation.download.DownloadUtils
+import sjorsverhoef.bigbicep.lang.BicepGotoDeclarationHandler
 import sjorsverhoef.bigbicep.lsp.install.BicepLanguageServerDownloader
 import sjorsverhoef.bigbicep.settings.BigBicepSettings
 import java.awt.event.MouseEvent
@@ -74,8 +76,11 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         val text = """
             @description('Deployment location') // trailing comment
             param location string = 1
+            param tags object
             output loc string = location
             output unresolved string = missingSymbol
+            output first object = tags
+            output second object = tags
         """.trimIndent()
         // A real file: the Bicep server resolves modules/bicepconfig.json relative to file:// URIs.
         val dir = Files.createTempDirectory("bigbicep-it-project").toRealPath()
@@ -94,6 +99,7 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         assertEquals(ServerStatus.started, server.serverWrapper.serverStatus)
 
         // No semantic tokens are loaded at this point; hover and navigation must not need them.
+        val declaration = TextRange.from(text.indexOf("location string"), "location".length)
         val usage = TextRange.from(text.lastIndexOf("location"), "location".length)
         assertEquals(usage, myFixture.file.findElementAt(usage.startOffset)!!.textRange)
 
@@ -102,18 +108,28 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
         for (word in listOf("param", "trailing", "output", "missingSymbol")) {
             repeat(2) { assertEmpty("Hover on '$word'", hoverRanges(text.indexOf(word) + 1)) }
         }
-        // A declared name resolves to itself, which leaves nothing to navigate to.
-        assertEmpty(hoverRanges(text.indexOf("location string") + 1))
+        // A declared name leads to its usages, if it has any.
+        assertEquals(listOf(declaration), hoverRanges(declaration.startOffset + 1))
+        assertEmpty(hoverRanges(text.indexOf("loc string") + 1))
         assertEquals(listOf(usage), hoverRanges(usage.startOffset + 1))
         // Moving on to text that links nowhere drops the underline again, whether or not the server answers for it.
         assertEmpty(hoverRanges(text.indexOf("missingSymbol") + 1))
         assertEquals(listOf(usage), hoverRanges(usage.startOffset + 1))
         assertEmpty(hoverRanges(text.indexOf("output") + 1))
 
-        myFixture.editor.caretModel.moveToOffset(usage.startOffset + 1)
-        myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
-        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-        assertEquals(text.indexOf("location string"), myFixture.editor.caretModel.offset)
+        // From a usage to the declaration, and from the declaration to its only usage.
+        assertEquals(declaration.startOffset, goToDeclarationFrom(usage.startOffset + 1))
+        assertEquals(usage.startOffset, goToDeclarationFrom(declaration.startOffset + 1))
+        // From the keyword to the declared name, as LSP4IJ does on its own.
+        assertEquals(declaration.startOffset, goToDeclarationFrom(text.indexOf("param") + 1))
+        // Several usages are offered to choose from, told apart by their line of code and position.
+        val tags = text.indexOf("tags object")
+        val usages = BicepGotoDeclarationHandler().getGotoDeclarationTargets(myFixture.file.findElementAt(tags), tags, myFixture.editor)
+        assertEquals(
+            listOf("output first object = tags (main.bicep:6)", "output second object = tags (main.bicep:7)"),
+            usages.orEmpty().map { (it as NavigationItem).presentation!!.run { "$presentableText ($locationString)" } },
+        )
+        assertEquals(listOf(text.indexOf("tags", tags + 1), text.lastIndexOf("tags")), usages.orEmpty().map { it!!.textOffset })
 
         val errors = waitForValue("error diagnostics", 90_000) {
             errorHighlights().takeIf { it.isNotEmpty() }
@@ -126,6 +142,13 @@ class BicepLanguageServerIntegrationTest : BasePlatformTestCase() {
             myFixture.doHighlighting(HighlightSeverity.INFORMATION)
                 .firstOrNull { it.severity == HighlightSeverity.INFORMATION && TextRange(it.startOffset, it.endOffset) == usage }
         }
+    }
+
+    private fun goToDeclarationFrom(offset: Int): Int {
+        myFixture.editor.caretModel.moveToOffset(offset)
+        myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        return myFixture.editor.caretModel.offset
     }
 
     private fun hoverRanges(offset: Int): List<TextRange> {

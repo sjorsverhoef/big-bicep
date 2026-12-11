@@ -7,17 +7,18 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.event.VisibleAreaEvent
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.psi.PsiElement
+import com.redhat.devtools.lsp4ij.features.LSPPsiElement
 import com.redhat.devtools.lsp4ij.features.documentLink.LSPDocumentLinkGotoDeclarationHandler
 import com.redhat.devtools.lsp4ij.features.navigation.LSPGotoDeclarationHandler
 import sjorsverhoef.bigbicep.lsp.BicepDefinitions
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Decides what Ctrl/Cmd+hover underlines in Bicep files. The platform underlines the PSI leaf under the pointer as
- * soon as a handler returns a target for it, so a target is only returned when the language server links that text.
- *
- * LSP4IJ's handler finds the targets, but on its own it links whatever position the server answers for, which
- * includes keywords and comments.
+ * Go to declaration for Bicep files, on top of LSP4IJ's:
+ * - Ctrl/Cmd+hover underlines the PSI leaf under the pointer as soon as a handler returns a target for it, so a
+ *   target is only returned when the language server links that text. On its own LSP4IJ links whatever position the
+ *   server answers for, which includes keywords and comments.
+ * - On a declared name there is no declaration to go to, so it leads to the usages of the symbol instead.
  */
 class BicepGotoDeclarationHandler : GotoDeclarationHandler {
     private val definitions = LSPGotoDeclarationHandler()
@@ -25,19 +26,30 @@ class BicepGotoDeclarationHandler : GotoDeclarationHandler {
     private val hovers = AtomicLong()
 
     override fun getGotoDeclarationTargets(sourceElement: PsiElement?, offset: Int, editor: Editor): Array<out PsiElement?>? {
-        val file = sourceElement?.containingFile as? BicepFile
-        if (file == null || !isCtrlMouseHover()) return null
-        val hover = hovers.incrementAndGet()
+        val file = sourceElement?.containingFile as? BicepFile ?: return null
+        val hovering = isCtrlMouseHover()
 
         val range = sourceElement.textRange
         if (!range.isEmpty) {
-            // The platform also hovers an identifier from the position right behind it.
+            // The platform also asks for an identifier from the position right behind it.
             val position = offset.coerceIn(range.startOffset, range.endOffset - 1)
+            // Asked first: it makes sure the server knows the document.
             val targets = definitions.getGotoDeclarationTargets(sourceElement, position, editor)
-            if (!targets.isNullOrEmpty() && BicepDefinitions.origins(file, editor.document, position).any { it.contains(range) }) {
+            val linked = BicepDefinitions.links(file, editor.document, position).filter { it.origin.contains(range) }
+            if (linked.any { it.isDeclaration }) {
+                val usages = BicepDefinitions.usages(file, editor.document, position)
+                if (usages.isNotEmpty()) {
+                    // Hovering only has to tell that the name leads somewhere. Several targets would be announced as
+                    // "multiple implementations".
+                    return if (hovering) arrayOf(LSPPsiElement(file, range)) else usages.toTypedArray()
+                }
+            } else if (hovering && linked.isNotEmpty() && !targets.isNullOrEmpty()) {
                 return targets
             }
         }
+        // Everything else that is not hovering is navigated by LSP4IJ's own handlers.
+        if (!hovering) return null
+        val hover = hovers.incrementAndGet()
 
         val documentLinks = links.getGotoDeclarationTargets(sourceElement, offset, editor)
         if (documentLinks?.any { it != null } == true) return documentLinks
