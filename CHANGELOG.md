@@ -9,6 +9,11 @@
 - Ctrl/Cmd+click (Go to Declaration) on a declared name, such as a parameter, variable or resource, now goes to its
   usage, or lists the usages to choose from when there are several.
 
+### Fixed
+
+- Installing or updating the plugin now asks for an IDE restart. Without one the language server did not start, so
+  completion, diagnostics and navigation were missing until the IDE was restarted.
+
 ## [0.1.3] - 2026-12-10
 
 ### Fixed

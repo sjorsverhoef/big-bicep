@@ -14,6 +14,7 @@ val pluginSinceBuild = providers.gradleProperty("pluginSinceBuild")
 val platformVersion = providers.gradleProperty("platformVersion")
 val lsp4ijVersion = providers.gradleProperty("lsp4ijVersion")
 val riderVerifierVersion = providers.gradleProperty("riderVerifierVersion")
+val zipSignerVersion = providers.gradleProperty("zipSignerVersion")
 
 group = providers.gradleProperty("pluginGroup").get()
 version = pluginVersion.get()
@@ -34,6 +35,7 @@ dependencies {
         plugin(lsp4ijVersion.map { "com.redhat.devtools.lsp4ij:$it" })
 
         pluginVerifier()
+        zipSigner(zipSignerVersion)
         testFramework(TestFrameworkType.Platform)
     }
 }

@@ -1,5 +1,9 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
-<idea-plugin>
+<!--
+    A restart is required: when the plugin is loaded into a running IDE, the language server is not started for
+    Bicep files, so nothing but the colouring works until the next restart.
+-->
+<idea-plugin require-restart="true">
     <id>sjorsverhoef.bigbicep</id>
     <name>Big Bicep</name>
     <vendor url="https://github.com/sjorsverhoef">Sjors Verhoef</vendor>
